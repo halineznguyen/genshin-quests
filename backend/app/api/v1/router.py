@@ -32,7 +32,7 @@ async def get_quest_by_id(id: int, db: Session = Depends(get_db)):
 # POST /
 @router.post('/')
 async def create_new_quest(quest_data: Quest, db: Session = Depends(get_db)):
-    new_quest = quest.create_new_quest(quest=quest_data, db=db)
+    new_quest = quest.create_new_quest(quest_data=quest_data, db=db)
     return new_quest
 
 

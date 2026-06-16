@@ -6,6 +6,7 @@ from sqlalchemy.ext.declarative import declarative_base
 from app.enums import QuestTypesEnum
 from datetime import datetime
 from typing import List, Optional
+import uuid
 
 Base = declarative_base()
 
@@ -13,7 +14,7 @@ class Quest(Base):
     """Quest Information"""
     __tablename__ = "quest"
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True, unique=True)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, index=True, unique=True)
     quest_type: Mapped[QuestTypesEnum] = mapped_column(default=QuestTypesEnum.archon, index=True)
     quest_name: Mapped[str] = mapped_column(index=True)
     completed: Mapped[bool] = mapped_column(default=False)
@@ -24,7 +25,7 @@ class Quest(Base):
     navigations: Mapped[List["Navigation"]] = relationship(back_populates="quest")
 
     # 1-to-N Grand Quests to Chain Quests
-    grand_quest_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quest.id"))
+    grand_quest_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("quest.id"))
     grand_quest: Mapped[Optional["Quest"]] = relationship("Quest", back_populates="chain_quests", remote_side=[id])
     chain_quests: Mapped[List["Quest"]] = relationship("Quest", back_populates="grand_quest")
 
@@ -72,8 +73,8 @@ class QuestDependencies(Base):
     """
     __tablename__ = "quests_dependencies"
 
-    locked_quest_id: Mapped[int] = mapped_column(ForeignKey("quest.id"), primary_key=True, index=True)
-    prerequisite_quest_id: Mapped[int] = mapped_column(ForeignKey("quest.id"), primary_key=True, index=True)
+    locked_quest_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quest.id"), primary_key=True, default=uuid.uuid4, index=True)
+    prerequisite_quest_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quest.id"), primary_key=True, default=uuid.uuid4, index=True)
 
     # Association between dependencies -> current locked quests
     locked_quest: Mapped["Quest"] = relationship(
@@ -91,8 +92,8 @@ class QuestDependencies(Base):
 class Navigation(Base):
     __tablename__ = "navigations"
 
-    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, index=True)
     description: Mapped[str] = mapped_column(index=True)
     status: Mapped[bool] = mapped_column(default=False)
-    quest_id: Mapped[int] = mapped_column(ForeignKey("quest.id"))
+    quest_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quest.id"))
     quest: Mapped["Quest"] = relationship(back_populates="navigations")
