@@ -1,8 +1,11 @@
 # Schema are for your database shape
 
-from sqlalchemy import Boolean, Column, ForeignKey, Integer, String, Enum, DateTime
+from sqlalchemy import ForeignKey
+from sqlalchemy.orm import relationship, Mapped, mapped_column
 from sqlalchemy.ext.declarative import declarative_base
 from app.enums import QuestTypesEnum
+from datetime import datetime
+from typing import List, Optional
 
 Base = declarative_base()
 
@@ -10,12 +13,57 @@ class Quest(Base):
     """Quest Information"""
     __tablename__ = "quest"
 
-    id = Column(Integer, primary_key=True, index=True, unique=True)
-    quest_type = Column(Enum(QuestTypesEnum), default=QuestTypesEnum.archon, index=True)
-    quest_name = Column(String, index=True)
-    completed = Column(Boolean, default=False)
-    completion_primogems = Column(Integer, index=True)
-    remaining_days = Column(DateTime, index=True)
+    id: Mapped[int] = mapped_column(primary_key=True, index=True, unique=True)
+    quest_type: Mapped[QuestTypesEnum] = mapped_column(default=QuestTypesEnum.archon, index=True)
+    quest_name: Mapped[str] = mapped_column(index=True)
+    completed: Mapped[bool] = mapped_column(default=False)
+    completion_primogems: Mapped[int] = mapped_column(index=True)
+    remaining_days: Mapped[Optional[datetime]] = mapped_column(index=True)
+
+    # 1-to-N relationship
+    navigations: Mapped[List["Navigation"]] = relationship(back_populates="quest")
+
+    # 1-to-N Grand Quests to Chain Quests
+    grand_quest_id: Mapped[Optional[int]] = mapped_column(ForeignKey("quest.id"))
+    grand_quest: Mapped[Optional["Quest"]] = relationship("Quest", back_populates="chain_quests", remote_side=[id])
+    chain_quests: Mapped[List["Quest"]] = relationship("Quest", back_populates="grand_quest")
+
+    # Self referential Many to Many with Association Object
+    # Direct links to the prerequisite and the current locked quest
+    # Prerequisites: quests that must be done before this quest
+    prerequisites: Mapped[List["Quest"]] = relationship(
+        "Quest",
+        secondary="quests_dependencies",
+        primaryjoin="Quest.id==QuestDependencies.locked_quest_id",
+        secondaryjoin="Quest.id==QuestDependencies.prerequisite_quest_id",
+        back_populates="locks", 
+        viewonly=True
+    )
+
+    # Locks: quest that this quest unlocks
+    locks: Mapped[List["Quest"]] = relationship(
+        "Quest",
+        secondary="quests_dependencies", 
+        primaryjoin="Quest.id==QuestDependencies.prerequisite_quest_id",
+        secondaryjoin="Quest.id==QuestDependencies.locked_quest_id",
+        back_populates="prerequisites", 
+        viewonly=True
+    )
+    
+    # Association between
+    # The quests where this quest is locked
+    prerequisites_dependencies: Mapped[List["QuestDependencies"]] = relationship(
+        "QuestDependencies",
+        foreign_keys="[QuestDependencies.locked_quest_id]",
+        back_populates="locked_quest"
+    )
+
+    # The quests where this quest unlocks
+    locked_dependencies: Mapped[List["QuestDependencies"]] = relationship(
+        "QuestDependencies",
+        foreign_keys="[QuestDependencies.prerequisite_quest_id]",
+        back_populates="prerequisite_quest"
+    )
 
 class QuestDependencies(Base):
     """Quest dependencies:
@@ -24,13 +72,27 @@ class QuestDependencies(Base):
     """
     __tablename__ = "quests_dependencies"
 
-    locked_quest_id = Column(Integer, ForeignKey("quest.id"), primary_key=True, index=True)
-    prerequisite_quest_id = Column(Integer, ForeignKey("quest.id"), primary_key=True, index=True)
+    locked_quest_id: Mapped[int] = mapped_column(ForeignKey("quest.id"), primary_key=True, index=True)
+    prerequisite_quest_id: Mapped[int] = mapped_column(ForeignKey("quest.id"), primary_key=True, index=True)
+
+    # Association between dependencies -> current locked quests
+    locked_quest: Mapped["Quest"] = relationship(
+        "Quest",
+        foreign_keys=[locked_quest_id],
+        back_populates="prerequisites_dependencies"
+    )
+    # Association between dependencies -> prerequisite quests
+    prerequisite_quest: Mapped["Quest"] = relationship(
+        "Quest",
+        foreign_keys=[prerequisite_quest_id],
+        back_populates="locked_dependencies"
+    )
 
 class Navigation(Base):
     __tablename__ = "navigations"
 
-    id = Column(Integer, primary_key=True, index=True)
-    description = Column(String, index=True)
-    status = Column(Boolean, default=False)
-    quest_id = Column(Integer, ForeignKey("quest.id"))
+    id: Mapped[int] = mapped_column(primary_key=True, index=True)
+    description: Mapped[str] = mapped_column(index=True)
+    status: Mapped[bool] = mapped_column(default=False)
+    quest_id: Mapped[int] = mapped_column(ForeignKey("quest.id"))
+    quest: Mapped["Quest"] = relationship(back_populates="navigations")
