@@ -42,7 +42,7 @@ async def create_new_quest(quest_data: QuestCreate, db: Session = Depends(get_db
 # PUT /{id}
 @router.put('/{id}', response_model=QuestEdit)
 async def edit_quest(id: uuid.UUID, quest_data: QuestEdit, db: Session = Depends(get_db)):
-    db_quest = quest.edit_quest(id=id, quest=quest_data, db=db)
+    db_quest = quest.edit_quest(id=id, quest_data=quest_data, db=db)
     return QuestResponse.validate(db_quest)
 
 # Add new chain quest
@@ -67,7 +67,7 @@ async def toggle_navigation_status(navigation_id: uuid.UUID, db: Session = Depen
     return DoneNavigationResponse.validate(response)
 
 # DELETE /{id}
-@router.delete('/{id}')
-async def delete_quest(id: int, db: Session = Depends(get_db)):
+@router.delete('/{id}', response_model=QuestResponse)
+async def delete_quest(id: uuid.UUID, db: Session = Depends(get_db)):
     deleted_quest = quest.delete_quest(id=id, db=db)
-    return deleted_quest
+    return QuestResponse.validate(deleted_quest)

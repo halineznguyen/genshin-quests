@@ -29,6 +29,7 @@ class QuestCreate(QuestBase):
     model_config = ConfigDict(json_schema_extra={'example':QUEST_CREATE_EXAMPLE})
 
 class QuestEdit(QuestBase):
+    id: uuid.UUID
     grand_quest_id: Optional[uuid.UUID] = None
     prerequisite_ids: List[uuid.UUID] = []
     completed: bool
@@ -41,6 +42,13 @@ class QuestResponse(QuestBase):
     navigations: List[NavigationResponse] = []
     chain_quests: List["QuestResponse"] = []
     model_config = ConfigDict(from_attributes=True)
+    is_locked: bool
+    prerequisites: List["PrerequisiteResponse"] = None
+
+class PrerequisiteResponse(QuestBase):
+    id: uuid.UUID
+    completed: bool
+    model_config = ConfigDict(from_attributes=True)
 
 class QuestListResponse(QuestBase):
     id: uuid.UUID
@@ -50,5 +58,6 @@ class QuestListResponse(QuestBase):
 class DoneNavigationResponse(BaseModel):
     completed_navigation: NavigationResponse
     rewards: Optional[int] = None
-    next_navigations: Optional[NavigationResponse] = None
+    next_chain_quest: Optional[QuestResponse] = None
+    next_navigation: Optional[NavigationResponse] = None
     model_config = ConfigDict(from_attributes=True)

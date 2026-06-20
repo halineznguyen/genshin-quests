@@ -12,13 +12,16 @@ def get_all_grand_quests(db: Session):
     if not all_quests:
         raise HTTPException(
             status_code=404,
-            message=f"Cannot get all grand quests."
+            detail=f"Cannot get all grand quests."
         )
     
     return all_quests
 
 def get_grand_quest_by_id(db: Session, id: uuid.UUID):
-    quest = db.query(quest_schema.Quest).options(selectinload(quest_schema.Quest.navigations)).filter(quest_schema.Quest.id == id).first()
+    quest = db.query(quest_schema.Quest).options(
+        selectinload(quest_schema.Quest.navigations),
+        selectinload(quest_schema.Quest.prerequisites)
+    ).filter(quest_schema.Quest.id == id).first()
     
     if not quest:
         raise HTTPException(
@@ -44,7 +47,7 @@ def create_new_quest(quest_data: QuestCreate, db: Session):
     # Check if chain_quests are provided:
     # If no chain quest -> standalone grand quest -> get the navigations
     if len(quest_data.chain_quests) == 0:
-        extract_navigations(quest_data.navigations, new_quest)
+        _extract_navigations(quest_data.navigations, new_quest)
     # If there are chain quests -> get each chain -> in each chain, get navigations
     else:
         previous_chain_id = None
@@ -57,7 +60,7 @@ def create_new_quest(quest_data: QuestCreate, db: Session):
                 completion_primogems=chain_data.completion_primogems,
                 remaining_days=chain_data.remaining_days
             )
-            extract_navigations(chain_data.navigations, new_chain)
+            _extract_navigations(chain_data.navigations, new_chain)
 
             if previous_chain_id is not None:
                 chain_dependency = quest_schema.QuestDependencies(
@@ -89,7 +92,7 @@ def create_new_quest(quest_data: QuestCreate, db: Session):
     db.refresh(new_quest)
     return new_quest
 
-def extract_navigations(navigations_data: List[NavigationCreate], new_quest: quest_schema.Quest):
+def _extract_navigations(navigations_data: List[NavigationCreate], new_quest: quest_schema.Quest):
     """Get the navigations in a quest"""
     for navigation in navigations_data:
         new_nav = quest_schema.Navigation(
@@ -98,6 +101,34 @@ def extract_navigations(navigations_data: List[NavigationCreate], new_quest: que
             status=False
         )
         new_quest.navigations.append(new_nav)
+
+def _sync_prerequisites(locked_quest_id: uuid.UUID, prerequisite_quest_ids: List[uuid.UUID], db: Session):
+    current_locked_dependency = db.query(quest_schema.QuestDependencies).filter(
+        quest_schema.QuestDependencies.locked_quest_id == locked_quest_id
+    ).all()
+
+    current_locked_ids = set([dep.prerequisite_quest_id for dep in current_locked_dependency])
+    new_locked_ids = set(prerequisite_quest_ids)
+
+    # ids to add to database = new locked - current locked
+    ids_to_add = new_locked_ids - current_locked_ids
+
+    # ids to remove = current locked - new locked
+    ids_to_remove = current_locked_ids - new_locked_ids
+
+    if ids_to_remove:
+        db.query(quest_schema.QuestDependencies).filter(
+            quest_schema.QuestDependencies.locked_quest_id == locked_quest_id,
+            quest_schema.QuestDependencies.prerequisite_quest_id.in_(ids_to_remove)
+        ).delete(synchronize_session=False)
+
+    for pre_req in ids_to_add:
+        new_dependency = quest_schema.QuestDependencies(
+            prerequisite_quest_ids=pre_req,
+            locked_quest_id=locked_quest_id
+        )
+        db.add(new_dependency)
+
 
 def add_chain_quest(id: uuid.UUID, quest_data: QuestCreate, db: Session):
     # Get grand quest from id
@@ -116,7 +147,7 @@ def add_chain_quest(id: uuid.UUID, quest_data: QuestCreate, db: Session):
     )
 
     if quest_data.navigations:
-        extract_navigations(quest_data.navigations, new_chain_quest)
+        _extract_navigations(quest_data.navigations, new_chain_quest)
 
     # Auto locking for chain quests mechanic
     if grand_quest.chain_quests:
@@ -160,7 +191,19 @@ def edit_quest(id: uuid.UUID, quest_data: QuestEdit, db: Session):
     if not db_quest:
         raise HTTPException(status_code=404, detail="Quest not found.")
     
-    db_quest = quest_schema.Quest(**quest_data.model_dump())
+    update_data = quest_data.model_dump(
+        exclude={"prerequisite_ids", "id"},
+        exclude_unset=True
+    )
+    for key, value in update_data.items():
+        setattr(db_quest, key, value)
+    
+    if quest_data.prerequisite_ids is not None:
+        _sync_prerequisites(
+            locked_quest_id=quest_data.id, 
+            prerequisite_quest_ids=quest_data.prerequisite_ids, 
+            db=db
+        )
 
     db.commit()
     db.refresh(db_quest)
@@ -180,15 +223,31 @@ def toggle_navigation_completed(navigation_id: uuid.UUID, db: Session):
     response_data = {
         "completed_navigation": navigation,
         "rewards": None,
+        "next_chain_quest": None,
         "next_navigation": None
     }
     
+    rewards = 0
     if current_quest.navigations:
         if all(nav.status == True for nav in current_quest.navigations):
             current_quest.completed = True
-            response_data["rewards"] = current_quest.completion_primogems
+            rewards = current_quest.completion_primogems
+
+            if current_quest.grand_quest_id:
+                grand_quest = current_quest.grand_quest
+
+                current_index = grand_quest.chain_quests.index(current_quest)
+                if current_index + 1 < len(grand_quest.chain_quests):
+                    response_data["next_chain_quest"] = grand_quest.chain_quests[current_index + 1]
+
+                if all(quest.completed == True for quest in grand_quest.chain_quests):
+                    grand_quest.completed = True 
+                    rewards += grand_quest.completion_primogems
+
         else:
             response_data["next_navigation"] = next((nav for nav in current_quest.navigations if nav.status==False), None)
+
+        response_data["rewards"] = rewards if rewards > 0 else None
     
     db.commit()
     db.refresh(navigation)
@@ -196,11 +255,20 @@ def toggle_navigation_completed(navigation_id: uuid.UUID, db: Session):
     return response_data
         
 
-def delete_quest(id: int, db: Session):
-    db_quest = db.query(quest_schema.Quest).filter(quest_schema.Quest.id == id).first()
-    if db_quest:
-        db.delete(db_quest)
-        db.commit()
-        return "Quest deleted successfully."
-    else:
-        return "No quest found"
+def delete_quest(id: uuid.UUID, db: Session):
+    current_quest = db.query(quest_schema.Quest).options(
+        selectinload(quest_schema.Quest.navigations),
+        selectinload(quest_schema.Quest.prerequisites),
+        selectinload(quest_schema.Quest.chain_quests),
+    ).filter(quest_schema.Quest.id == id).first()
+    
+    if not current_quest:
+        raise HTTPException(
+            status_code=404,
+            detail=f"Quest with {id} not found."
+        )
+    
+    db.delete(current_quest)
+    db.commit()
+
+    return current_quest

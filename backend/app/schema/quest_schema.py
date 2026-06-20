@@ -22,7 +22,10 @@ class Quest(Base):
     remaining_days: Mapped[Optional[datetime]] = mapped_column(index=True)
 
     # 1-to-N relationship
-    navigations: Mapped[List["Navigation"]] = relationship(back_populates="quest")
+    navigations: Mapped[List["Navigation"]] = relationship(
+        back_populates="quest",
+        cascade="all, delete-orphan"
+    )
 
     # 1-to-N Grand Quests to Chain Quests
     grand_quest_id: Mapped[Optional[uuid.UUID]] = mapped_column(ForeignKey("quest.id"))
@@ -65,6 +68,16 @@ class Quest(Base):
         foreign_keys="[QuestDependencies.prerequisite_quest_id]",
         back_populates="prerequisite_quest"
     )
+
+    @property
+    def is_locked(self) -> bool:
+        if not self.prerequisites:
+            return False
+        
+        for pre_req in self.prerequisites:
+            if not pre_req.completed:
+                return True
+        return False
 
 class QuestDependencies(Base):
     """Quest dependencies:
