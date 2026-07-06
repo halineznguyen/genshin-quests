@@ -53,6 +53,7 @@ class PrerequisiteResponse(QuestBase):
 class QuestListResponse(QuestBase):
     id: uuid.UUID
     completed: bool
+    has_chain_quests: bool
     model_config = ConfigDict(from_attributes=True)
 
 class DoneNavigationResponse(BaseModel):

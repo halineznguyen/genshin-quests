@@ -37,6 +37,7 @@ export interface QuestResponse extends QuestBase {
 export interface QuestListResponse extends QuestBase {
     id: string;
     completed: boolean;
+    has_chain_quests: boolean;
 }
 
 const BASE_URL = "http://localhost:8000/quest";

@@ -78,6 +78,10 @@ class Quest(Base):
             if not pre_req.completed:
                 return True
         return False
+    
+    @property
+    def has_chain_quests(self) -> bool:
+        return len(self.chain_quests) > 0
 
 class QuestDependencies(Base):
     """Quest dependencies:

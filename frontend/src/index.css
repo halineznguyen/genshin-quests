@@ -1,4 +1,5 @@
 @import "tailwindcss";
+@import url('https://fonts.googleapis.com/css2?family=Jersey+25&display=swap');
 
 :root {
   --bg-app: #2A173B;
@@ -26,19 +27,15 @@
   --color-accent: var(--bg-accent);
   --color-mid: var(--bg-mid);
   --color-light: var(--bg-light);
+  --font-jersey-25: "Jersey 25", sans-serif;
+}
+
+.jersey-25-regular {
+  font-family: "Jersey 25", sans-serif;
+  font-weight: 400;
+  font-style: normal;
 }
 
 body {
-  background-color: var(--bg-app);
-  color: var(--text-main);
-}
-
-.grand-quest {
-  background-color: var(--grand-quest);
-  color: var(--text-main)
-}
-
-.chain-quest {
-  background-color: var(--chain-quest);
-  color: var(--text-main)
+  font-family: "Jersey 25", sans-serif;;
 }
