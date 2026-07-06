@@ -2,7 +2,7 @@ import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 import './index.css'
 import { RouterProvider, createRouter } from '@tanstack/react-router'
-import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
+// import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import {
   useQuery,
   useMutation,
@@ -34,7 +34,7 @@ if (!rootElement.innerHTML) {
     <StrictMode>
       <QueryClientProvider client={queryClient}>
         <RouterProvider router={router} />
-        <TanStackRouterDevtools initialIsOpen={false} />
+        {/* <TanStackRouterDevtools initialIsOpen={false} /> */}
       </QueryClientProvider>
     </StrictMode>,
   )

@@ -21,10 +21,20 @@ export function QuestPage() {
     }
 
     return (
-        <div>
-            {data.map((quest) => (
-                <GrandQuestCard key={quest.id} quest={quest}/>
-            ))}
+        <div className="w-full ml-5">
+            {/* Nav bar for quest types */}
+            {/* Quest sidebar */}
+            <div>
+                <h2>Archons</h2>
+                <div className="flex flex-col gap-6">
+                    {data.map((quest) => (
+                        <GrandQuestCard key={quest.id} quest={quest}/>
+                    ))}
+                </div>
+            </div>
+
+            {/* Quest info */}
+            <div></div>
         </div>
     )
 }

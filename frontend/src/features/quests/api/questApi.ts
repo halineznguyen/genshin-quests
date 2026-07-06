@@ -14,7 +14,7 @@ interface NavigationResponse {
 
 interface QuestBase {
     quest_name: string;
-    quest_type: typeof QuestTypeEnum;
+    quest_type: QuestType;
     completion_primogems: number;
     remaining_days: string | null;
 }
@@ -34,12 +34,25 @@ export interface QuestResponse extends QuestBase {
     prerequisites: Array<PrerequisiteResponse> | null;
 }
 
+export interface QuestListResponse extends QuestBase {
+    id: string;
+    completed: boolean;
+}
+
 const BASE_URL = "http://localhost:8000/quest";
 
-export async function getAllQuests(): Promise<QuestResponse[]> {
-    const response = await fetch(`${BASE_URL}`)
+export async function getAllQuests(): Promise<QuestListResponse[]> {
+    const response = await fetch(`${BASE_URL}/`)
     if (!response.ok) {
         throw new Error(`Failed to fetch quests: ${response.status}`)
+    }
+    return response.json();
+}
+
+export async function getQuestById(id: string): Promise<QuestResponse> {
+    const response = await fetch(`${BASE_URL}/${id}`)
+    if (!response.ok) {
+        throw new Error(`Failed to fetch quest ${id}: ${response.status}`)
     }
     return response.json();
 }
