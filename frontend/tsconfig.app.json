@@ -23,7 +23,13 @@
 
     /* TanStack Router */
     "strictNullChecks": true,
-    "strict": true
+    "strict": true,
+
+    // tsconfig.app.json — add this
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"]
+    }
   },
   "include": ["src"]
 }

@@ -6,10 +6,17 @@ export const QuestTypeEnum = {
 
 export type QuestType = typeof QuestTypeEnum[keyof typeof QuestTypeEnum]; // What does this mean?
 
-interface NavigationResponse {
+export interface NavigationResponse {
     id: string;
     description: string;
     status: boolean;
+}
+
+export interface DoneNavigationResponse {
+    completed_navigation: NavigationResponse;
+    rewards: number | null;
+    next_chain_quest: QuestResponse | null;
+    next_navigation: NavigationResponse | null;
 }
 
 interface QuestBase {
@@ -54,6 +61,14 @@ export async function getQuestById(id: string): Promise<QuestResponse> {
     const response = await fetch(`${BASE_URL}/${id}`)
     if (!response.ok) {
         throw new Error(`Failed to fetch quest ${id}: ${response.status}`)
+    }
+    return response.json();
+}
+
+export async function toggleNavigationStatus(navigation_id: string): Promise<DoneNavigationResponse> {
+    const response = await fetch(`${BASE_URL}/navigation/${navigation_id}/completed`, { method: "PUT" });
+    if (!response.ok) {
+        throw new Error(`Failed to fetch quest ${navigation_id}: ${response.status}`)
     }
     return response.json();
 }

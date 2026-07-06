@@ -1,5 +1,8 @@
 @import "tailwindcss";
-@import url('https://fonts.googleapis.com/css2?family=Jersey+25&display=swap');
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+
+@custom-variant dark (&:is(.dark *));
 
 :root {
   --bg-app: #2A173B;
@@ -13,9 +16,28 @@
   --chain-quest: #4C5C87;
   --border-quest: #95C5AC;
   --text-main: #95C5AC;
+
+  --background: var(--bg-app);
+  --foreground: var(--text-main);
+  --card: var(--bg-surface);
+  --card-foreground: var(--text-main);
+  --popover: var(--bg-surface);
+  --popover-foreground: var(--text-main);
+  --primary: var(--button-light);
+  --primary-foreground: var(--text-main);
+  --secondary: var(--button-dark);
+  --secondary-foreground: var(--text-main);
+  --muted: var(--bg-mid);
+  --muted-foreground: var(--text-main);
+  --accent: var(--bg-accent);
+  --accent-foreground: var(--text-main);
+  --destructive: #c0524f;
+  --border: var(--border-quest);
+  --input: var(--bg-mid);
+  --ring: var(--border-quest);
 }
 
-@theme {
+@theme inline {
   --color-app: var(--bg-app);
   --color-main: var(--text-main);
   --color-grand-quest: var(--grand-quest);
@@ -28,14 +50,43 @@
   --color-mid: var(--bg-mid);
   --color-light: var(--bg-light);
   --font-jersey-25: "Jersey 25", sans-serif;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
 }
 
-.jersey-25-regular {
-  font-family: "Jersey 25", sans-serif;
-  font-weight: 400;
-  font-style: normal;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
 }
 
 body {
-  font-family: "Jersey 25", sans-serif;;
+  font-family: "Jersey 25", sans-serif;
+  ;
 }
