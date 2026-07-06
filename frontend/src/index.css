@@ -15,17 +15,17 @@
 }
 
 @theme {
-  color-app: var(--bg-app);
-  color-main: var(--text-main);
-  color-grand-quest: var(--grand-quest);
-  color-chain-quest: var(--chain-quest);
-  color-border-quest: var(--border-quest);
-  color-button-dark: var(--button-dark);
-  color-button-light: var(--button-light);
-  color-surface: var(--bg-surface);
-  color-accent: var(--bg-accent);
-  color-mid: var(--bg-mid);
-  color-light: var(--bg-light);
+  --color-app: var(--bg-app);
+  --color-main: var(--text-main);
+  --color-grand-quest: var(--grand-quest);
+  --color-chain-quest: var(--chain-quest);
+  --color-border-quest: var(--border-quest);
+  --color-button-dark: var(--button-dark);
+  --color-button-light: var(--button-light);
+  --color-surface: var(--bg-surface);
+  --color-accent: var(--bg-accent);
+  --color-mid: var(--bg-mid);
+  --color-light: var(--bg-light);
 }
 
 body {
