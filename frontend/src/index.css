@@ -1,0 +1,34 @@
+@import "tailwindcss";
+
+:root {
+  --bg-app: #2A173B;
+  --bg-surface: #3F2C5F;
+  --bg-accent: #443F7B;
+  --bg-mid: #4C5C87;
+  --bg-light: #69809E;
+  --button-dark: #3F2C5F;
+  --button-light: #4C5C87;
+  --grand-quest: #443F7B;
+  --chain-quest: #4C5C87;
+  --border-quest: #95C5AC;
+  --text-main: #95C5AC;
+}
+
+@theme {
+  color-app: var(--bg-app);
+  color-main: var(--text-main);
+  color-grand-quest: var(--grand-quest);
+  color-chain-quest: var(--chain-quest);
+  color-border-quest: var(--border-quest);
+  color-button-dark: var(--button-dark);
+  color-button-light: var(--button-light);
+  color-surface: var(--bg-surface);
+  color-accent: var(--bg-accent);
+  color-mid: var(--bg-mid);
+  color-light: var(--bg-light);
+}
+
+body {
+  background-color: var(--bg-app);
+  color: var(--text-main);
+}
