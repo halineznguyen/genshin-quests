@@ -25,7 +25,7 @@ export function QuestDetailPanel({
   questId,
   onChainQuestAdvance,
 }: QuestDetailPanelProps) {
-  const { data, isLoading, isError } = useQuery({
+  const { data, isLoading, isError } = useQuery({ 
     queryKey: ["quest", questId],
     queryFn: () => getQuestById(questId!),
     enabled: !!questId,

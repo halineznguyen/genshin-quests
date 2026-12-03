@@ -5,12 +5,12 @@ import type { QuestResponse } from "../api/questApi"
 interface ChainQuestCardProps {
     quest: QuestResponse;
     isSelected: boolean;
-    onSelect: (id: string) => void; // what is this doing?
+    onSelect: (id: string) => void;
 }
 
 export function ChainQuestCard({ quest, isSelected, onSelect }: ChainQuestCardProps) {
     return (
-        <div className={`w-full bg-chain-quest flex flex-row p-2.5 rounded-lg justify-between items-center ${isSelected ? 'ring-2 ring-border-quest' : '' }`}
+        <div className={`w-full bg-chain-quest flex flex-row p-2 rounded-2xl justify-between items-center ${isSelected ? 'ring-2 ring-border-quest' : '' }`}
         onClick={() => onSelect(quest.id)}
         >
             <div className="flex flex-col" >

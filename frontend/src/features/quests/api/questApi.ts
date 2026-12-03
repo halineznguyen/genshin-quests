@@ -49,6 +49,9 @@ export interface QuestListResponse extends QuestBase {
 
 const BASE_URL = "http://localhost:8000/quest";
 
+// Fetch API Functions
+
+// API: Fetch all quests
 export async function getAllQuests(): Promise<QuestListResponse[]> {
     const response = await fetch(`${BASE_URL}/`)
     if (!response.ok) {
@@ -57,6 +60,7 @@ export async function getAllQuests(): Promise<QuestListResponse[]> {
     return response.json();
 }
 
+// API: Fetch quest by ID
 export async function getQuestById(id: string): Promise<QuestResponse> {
     const response = await fetch(`${BASE_URL}/${id}`)
     if (!response.ok) {
@@ -65,6 +69,7 @@ export async function getQuestById(id: string): Promise<QuestResponse> {
     return response.json();
 }
 
+// API: Toggle navigation status
 export async function toggleNavigationStatus(navigation_id: string): Promise<DoneNavigationResponse> {
     const response = await fetch(`${BASE_URL}/navigation/${navigation_id}/completed`, { method: "PUT" });
     if (!response.ok) {

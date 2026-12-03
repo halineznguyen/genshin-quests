@@ -7,11 +7,12 @@ import type { QuestListResponse } from "../api/questApi";
 import { getQuestById } from "../api/questApi";
 import { ChainQuestCard } from "./ChainQuestCard";
 import { CrosshairIcon } from "@phosphor-icons/react";
+import formatRemainingDay from "../services/formatDate";
 
 interface GrandQuestCardProps {
     quest: QuestListResponse;
     selectedQuestId: string | null;
-    onSelect: (id: string) => void; // what is this doing?
+    onSelect: (id: string) => void;
 }
 
 export function GrandQuestCard({ quest, selectedQuestId, onSelect }: GrandQuestCardProps) {
@@ -46,7 +47,7 @@ export function GrandQuestCard({ quest, selectedQuestId, onSelect }: GrandQuestC
                         {/* Quest name */}
                         <h6 className="text-main text-xl">{quest.quest_name}</h6>
                         {/* Remaining days */}
-                        <p className="text-main">{quest.remaining_days}</p>
+                        <p className="text-main">{formatRemainingDay(quest.remaining_days)}</p>
                     </div>
                 </div>
                 

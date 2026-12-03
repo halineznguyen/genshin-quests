@@ -34,6 +34,7 @@ export function QuestPage() {
             <div className="w-full p-6 flex flex-row bg-app">
                 {/* Quest sidebar */}
                 <div className="w-1/3">
+                    {/* For "All" type, add all the types header */}
                     <h2 className="text-main text-xl">{selectedType}</h2>
                     <div className="flex flex-col gap-6">
                         {filteredQuests.map((quest) => (
