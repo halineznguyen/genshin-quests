@@ -65,3 +65,11 @@ This document describes the folder structure for the `backend` portion of the `g
 - The backend is organized by feature area, with API, CRUD, models, schemas, and services separated into logical subpackages.
 - Use `requirements.txt` to install the Python dependencies required to run the backend.
 - `config.py` and `database.py` are central application setup files.
+
+# Run app
+Run this command to run the backend:
+`uvicorn main:app --reload`
+
+
+Run this command to install needed packages:
+`pip install -r requirements.txt`

@@ -10,10 +10,7 @@ def get_all_grand_quests(db: Session):
     all_quests = db.query(quest_schema.Quest).filter(quest_schema.Quest.grand_quest_id == None).all()
     
     if not all_quests:
-        raise HTTPException(
-            status_code=404,
-            detail=f"Cannot get all grand quests."
-        )
+        all_quests = "There is no grand quest."
     
     return all_quests
 
@@ -33,7 +30,12 @@ def get_grand_quest_by_id(db: Session, id: uuid.UUID):
 
 # Function: Create a new Quest
 def create_new_quest(quest_data: QuestCreate, db: Session):
-    """Create a new quest"""
+    """Create a new quest
+    
+    Params:
+    - quest_data: data got from QuestCreate request
+    - db: Database session
+    """
     new_quest = quest_schema.Quest(
         id=uuid.uuid4(),
         quest_name=quest_data.quest_name,
@@ -93,7 +95,12 @@ def create_new_quest(quest_data: QuestCreate, db: Session):
     return new_quest
 
 def _extract_navigations(navigations_data: List[NavigationCreate], new_quest: quest_schema.Quest):
-    """Get the navigations in a quest"""
+    """Get the navigations in a quest
+    
+    Params:
+    - navigations_data: data from NavigationCreate request
+    - new_quest: newly created quest object
+    """
     for navigation in navigations_data:
         new_nav = quest_schema.Navigation(
             id=uuid.uuid4(),
@@ -131,6 +138,13 @@ def _sync_prerequisites(locked_quest_id: uuid.UUID, prerequisite_quest_ids: List
 
 
 def add_chain_quest(id: uuid.UUID, quest_data: QuestCreate, db: Session):
+    """Add new chain quest
+    
+    Params:
+    - id: ID of chain quest created with UUID
+    - quest_data: chain quest data from request
+    - db: Database session
+    """
     # Get grand quest from id
     grand_quest = db.query(quest_schema.Quest).filter(quest_schema.Quest.id == id).first()
 
@@ -169,6 +183,13 @@ def add_chain_quest(id: uuid.UUID, quest_data: QuestCreate, db: Session):
 
 # add new navigation to a quest
 def add_navigation(quest_id: uuid.UUID, navigation_data: NavigationCreate, db: Session):
+    """Add new navigation to a quest
+        
+        Params:
+        - quest_id: ID of navigation created with UUID
+        - navigation_data: navigation data from request
+        - db: Database session
+        """
     current_quest = db.query(quest_schema.Quest).filter(quest_schema.Quest.id == quest_id).first()
 
     if not current_quest:
@@ -186,7 +207,17 @@ def add_navigation(quest_id: uuid.UUID, navigation_data: NavigationCreate, db: S
     db.refresh(new_navigation)
     return new_navigation
 
+
+# Edit a quest
 def edit_quest(id: uuid.UUID, quest_data: QuestEdit, db: Session):
+    """Edit a quest
+        
+        Params:
+        - id: ID of the quest created with UUID
+        - quest_data: editing quest data from request
+        - db: Database session
+        """
+    
     db_quest = db.query(quest_schema.Quest).filter(quest_schema.Quest.id == id).first()
     if not db_quest:
         raise HTTPException(status_code=404, detail="Quest not found.")
@@ -255,7 +286,15 @@ def toggle_navigation_completed(navigation_id: uuid.UUID, db: Session):
     return response_data
         
 
+# Delete a quest
 def delete_quest(id: uuid.UUID, db: Session):
+    """Delete a quest
+        
+        Params:
+        - id: ID of the quest created with UUID
+        - db: Database session
+        """
+    # Get deleting quest using id
     current_quest = db.query(quest_schema.Quest).options(
         selectinload(quest_schema.Quest.navigations),
         selectinload(quest_schema.Quest.prerequisites),

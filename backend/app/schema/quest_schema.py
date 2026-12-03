@@ -1,8 +1,7 @@
 # Schema are for your database shape
 
 from sqlalchemy import ForeignKey
-from sqlalchemy.orm import relationship, Mapped, mapped_column
-from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import relationship, Mapped, mapped_column, declarative_base
 from app.enums import QuestTypesEnum
 from datetime import datetime
 from typing import List, Optional
@@ -11,7 +10,26 @@ import uuid
 Base = declarative_base()
 
 class Quest(Base):
-    """Quest Information"""
+    """Quest Information
+
+    - id: ID of the quest created by using uuid
+    - quest_name: Name of the quest
+    - quest_type: Type of the quest (Archon, World, Commission),
+    - completed: State of quest, newly created quest have "False" completed state
+    - completion_primogems: The number of primogems the player receives once they are done with the quest
+    - remaining_days: Remaining days until the deadline for the quest
+    
+    - navigations: list of navigations (smallest type of tasks) to complete in a quest (grand or chain)
+    
+    - grand_quest_id: ID of the quest if quest is a chain quest
+    - grand_quest: the parent quest (optional when the quest is a parent itself)
+    - chain_quests: list of child quests
+    
+    - prerequisites: list of quests needed to be completed before attempting current quest
+    - locks: list of quests current quest can unlock
+    - prerequisites_dependencies: list of prerequisites dependencies
+    - locked_dependencies: list of locked dependencies
+    """
     __tablename__ = "quest"
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4, index=True, unique=True)
