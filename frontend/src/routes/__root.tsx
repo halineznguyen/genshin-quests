@@ -1,19 +1,10 @@
-import { createRootRoute, Link, Outlet } from '@tanstack/react-router'
-// import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
+import { createRootRoute, Outlet } from '@tanstack/react-router'
+import { TopBar } from '@/components/TopBar'
 
 const RootLayout = () => (
   <>
-    <div className="p-2 flex gap-2">
-      <Link to="/" className="[&.active]:font-bold">
-        Home
-      </Link>{' '}
-      <Link to="/createQuest" className="[&.active]:font-bold">
-        About
-      </Link>
-    </div>
-    <hr />
+    <TopBar />
     <Outlet />
-    {/* <TanStackRouterDevtools /> */}
   </>
 )
 
