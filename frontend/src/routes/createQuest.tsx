@@ -1,9 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
+import { CreateQuestPage } from '@/components/CreateQuestPage'
 
 export const Route = createFileRoute('/createQuest')({
-  component: RouteComponent,
+  component: CreateQuestPage,
 })
-
-function RouteComponent() {
-  return <div>Hello "/about"!</div>
-}

@@ -77,3 +77,32 @@ export async function toggleNavigationStatus(navigation_id: string): Promise<Don
     }
     return response.json();
 }
+
+export interface NavigationCreate {
+    description: string;
+}
+
+export interface ChainQuestCreate extends Omit<QuestBase, "remaining_days"> {
+    remaining_days: string | null;
+    navigations: NavigationCreate[];
+}
+
+export interface QuestCreate extends ChainQuestCreate {
+    chain_quests: ChainQuestCreate[];
+    prerequisite_ids: string[];
+}
+
+// API: Create a quest (grand quest with optional chain quests)
+export async function createQuest(data: QuestCreate): Promise<QuestResponse> {
+    const response = await fetch(`${BASE_URL}/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+    });
+    if (!response.ok) {
+        const body = await response.json().catch(() => null);
+        const detail = typeof body?.detail === "string" ? body.detail : `status ${response.status}`;
+        throw new Error(`Failed to create quest: ${detail}`);
+    }
+    return response.json();
+}
