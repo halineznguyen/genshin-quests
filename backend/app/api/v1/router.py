@@ -44,7 +44,7 @@ async def create_new_quest(quest_data: QuestCreate, db: Session = Depends(get_db
 
 # Edit a quest
 # PUT /{id}
-@router.put('/{id}', response_model=QuestEdit)
+@router.put('/{id}', response_model=QuestResponse)
 async def edit_quest(id: uuid.UUID, quest_data: QuestEdit, db: Session = Depends(get_db)):
     db_quest = quest.edit_quest(id=id, quest_data=quest_data, db=db)
     return QuestResponse.model_validate(db_quest)

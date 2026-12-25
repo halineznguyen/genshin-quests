@@ -29,10 +29,10 @@ class QuestCreate(QuestBase):
     model_config = ConfigDict(json_schema_extra={'example':QUEST_CREATE_EXAMPLE})
 
 class QuestEdit(QuestBase):
-    id: uuid.UUID
+    id: Optional[uuid.UUID] = None
     grand_quest_id: Optional[uuid.UUID] = None
-    prerequisite_ids: List[uuid.UUID] = []
-    completed: bool
+    prerequisite_ids: Optional[List[uuid.UUID]] = None
+    completed: Optional[bool] = None
     model_config = ConfigDict(from_attributes=True)
 
 class QuestResponse(QuestBase):
@@ -43,7 +43,7 @@ class QuestResponse(QuestBase):
     chain_quests: List["QuestResponse"] = []
     model_config = ConfigDict(from_attributes=True)
     is_locked: bool
-    prerequisites: List["PrerequisiteResponse"] = None
+    prerequisites: Optional[List["PrerequisiteResponse"]] = None
 
 class PrerequisiteResponse(QuestBase):
     id: uuid.UUID
