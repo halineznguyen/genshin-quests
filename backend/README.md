@@ -73,3 +73,6 @@ Run this command to run the backend:
 
 Run this command to install needed packages:
 `pip install -r requirements.txt`
+
+# Database (Docker)
+The Postgres database runs in Docker. See [docs/docker-database.md](../docs/docker-database.md).
