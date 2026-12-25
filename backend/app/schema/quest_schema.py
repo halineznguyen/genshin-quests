@@ -108,8 +108,8 @@ class QuestDependencies(Base):
     """
     __tablename__ = "quests_dependencies"
 
-    locked_quest_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quest.id"), primary_key=True, default=uuid.uuid4, index=True)
-    prerequisite_quest_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quest.id"), primary_key=True, default=uuid.uuid4, index=True)
+    locked_quest_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quest.id"), primary_key=True, index=True)
+    prerequisite_quest_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quest.id"), primary_key=True, index=True)
 
     # Association between dependencies -> current locked quests
     locked_quest: Mapped["Quest"] = relationship(

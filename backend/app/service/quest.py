@@ -9,9 +9,6 @@ import uuid
 def get_all_grand_quests(db: Session):
     all_quests = db.query(quest_schema.Quest).filter(quest_schema.Quest.grand_quest_id == None).all()
     
-    if not all_quests:
-        all_quests = "There is no grand quest."
-    
     return all_quests
 
 def get_grand_quest_by_id(db: Session, id: uuid.UUID):
@@ -23,7 +20,7 @@ def get_grand_quest_by_id(db: Session, id: uuid.UUID):
     if not quest:
         raise HTTPException(
             status_code=404,
-            message=f"Grand quest with {id} is not found."
+            detail=f"Grand quest with {id} is not found."
         )
     
     return quest
@@ -80,7 +77,7 @@ def create_new_quest(quest_data: QuestCreate, db: Session):
         if not prereq_quest:
             raise HTTPException(
                 status_code=404,
-                message=f"Prerequisite quest with {prereq_id} does not exist."
+                detail=f"Prerequisite quest with {prereq_id} does not exist."
             )
     
         quest_dependency = quest_schema.QuestDependencies(
@@ -131,7 +128,7 @@ def _sync_prerequisites(locked_quest_id: uuid.UUID, prerequisite_quest_ids: List
 
     for pre_req in ids_to_add:
         new_dependency = quest_schema.QuestDependencies(
-            prerequisite_quest_ids=pre_req,
+            prerequisite_quest_id=pre_req,
             locked_quest_id=locked_quest_id
         )
         db.add(new_dependency)
@@ -193,7 +190,7 @@ def add_navigation(quest_id: uuid.UUID, navigation_data: NavigationCreate, db: S
     current_quest = db.query(quest_schema.Quest).filter(quest_schema.Quest.id == quest_id).first()
 
     if not current_quest:
-        raise HTTPException(status=404, detail=f"Quest with {quest_id} not found.")
+        raise HTTPException(status_code=404, detail=f"Quest with {quest_id} not found.")
     
     new_navigation = quest_schema.Navigation(
         id=uuid.uuid4(),
@@ -231,7 +228,7 @@ def edit_quest(id: uuid.UUID, quest_data: QuestEdit, db: Session):
     
     if quest_data.prerequisite_ids is not None:
         _sync_prerequisites(
-            locked_quest_id=quest_data.id, 
+            locked_quest_id=id, 
             prerequisite_quest_ids=quest_data.prerequisite_ids, 
             db=db
         )
@@ -246,7 +243,7 @@ def toggle_navigation_completed(navigation_id: uuid.UUID, db: Session):
         raise HTTPException(status_code=404, detail=f"Navigation with {navigation_id} not found.")
     
     # Toggle
-    navigation.status = True
+    navigation.status = not navigation.status
     
     # Check current quest completion status
     current_quest = navigation.quest
@@ -259,7 +256,12 @@ def toggle_navigation_completed(navigation_id: uuid.UUID, db: Session):
     }
     
     rewards = 0
-    if current_quest.navigations:
+    if not navigation.status:
+        # Un-completing a navigation re-opens its quest (and grand quest)
+        current_quest.completed = False
+        if current_quest.grand_quest is not None:
+            current_quest.grand_quest.completed = False
+    elif current_quest.navigations:
         if all(nav.status == True for nav in current_quest.navigations):
             current_quest.completed = True
             rewards = current_quest.completion_primogems
