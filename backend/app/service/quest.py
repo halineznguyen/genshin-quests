@@ -1,7 +1,8 @@
 from fastapi import HTTPException
 from app.schema import quest_schema
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
-from app.model.quest_model import QuestBase, QuestCreate, QuestEdit, QuestResponse, NavigationCreate, NavigationResponse
+from app.model.quest_model import ChainQuestCreate, QuestCreate, QuestEdit, NavigationCreate
 from typing import List
 import uuid
 
@@ -28,68 +29,68 @@ def get_grand_quest_by_id(db: Session, id: uuid.UUID):
 # Function: Create a new Quest
 def create_new_quest(quest_data: QuestCreate, db: Session):
     """Create a new quest
-    
+
     Params:
     - quest_data: data got from QuestCreate request
     - db: Database session
     """
-    new_quest = quest_schema.Quest(
-        id=uuid.uuid4(),
-        quest_name=quest_data.quest_name,
-        quest_type=quest_data.quest_type,
-        completed=False,
-        completion_primogems=quest_data.completion_primogems,
-        remaining_days=quest_data.remaining_days,
-        grand_quest_id = None
-    )
-
-    # Check if chain_quests are provided:
-    # If no chain quest -> standalone grand quest -> get the navigations
-    if len(quest_data.chain_quests) == 0:
-        _extract_navigations(quest_data.navigations, new_quest)
-    # If there are chain quests -> get each chain -> in each chain, get navigations
-    else:
-        previous_chain_id = None
-        for chain_data in quest_data.chain_quests:
-            new_chain = quest_schema.Quest(
-                id=uuid.uuid4(),
-                quest_name=chain_data.quest_name,
-                quest_type=chain_data.quest_type,
-                completed=False,
-                completion_primogems=chain_data.completion_primogems,
-                remaining_days=chain_data.remaining_days
+    # Validate every prerequisite in one query (ids are already de-duplicated)
+    if quest_data.prerequisite_ids:
+        found = {
+            row[0] for row in db.query(quest_schema.Quest.id).filter(
+                quest_schema.Quest.id.in_(quest_data.prerequisite_ids)
             )
-            _extract_navigations(chain_data.navigations, new_chain)
-
-            if previous_chain_id is not None:
-                chain_dependency = quest_schema.QuestDependencies(
-                    prerequisite_quest_id=previous_chain_id,
-                    locked_quest_id=new_chain.id
-                )
-                new_chain.prerequisites_dependencies.append(chain_dependency)
-
-            previous_chain_id = new_chain.id
-            new_quest.chain_quests.append(new_chain)
-
-    # Process the prerequisite quests ids: add the prerequisite quests ids and the current quest id
-    for prereq_id in quest_data.prerequisite_ids:
-        prereq_quest = db.query(quest_schema.Quest).filter(quest_schema.Quest.id == prereq_id).first()
-        if not prereq_quest:
+        }
+        missing = [str(i) for i in quest_data.prerequisite_ids if i not in found]
+        if missing:
             raise HTTPException(
                 status_code=404,
-                detail=f"Prerequisite quest with {prereq_id} does not exist."
+                detail=f"Prerequisite quest(s) {', '.join(missing)} do not exist."
             )
-    
-        quest_dependency = quest_schema.QuestDependencies(
-            prerequisite_quest_id=prereq_id,
-            locked_quest_id=new_quest.id
+
+    new_quest = _build_quest(quest_data)
+    _extract_navigations(quest_data.navigations, new_quest)
+
+    # Chain quests are locked sequentially: each one requires the previous one
+    previous_chain = None
+    for chain_data in quest_data.chain_quests:
+        new_chain = _build_quest(chain_data)
+        _extract_navigations(chain_data.navigations, new_chain)
+        if previous_chain is not None:
+            new_chain.prerequisites_dependencies.append(
+                quest_schema.QuestDependencies(prerequisite_quest_id=previous_chain.id)
+            )
+        previous_chain = new_chain
+        new_quest.chain_quests.append(new_chain)
+
+    for prereq_id in quest_data.prerequisite_ids:
+        new_quest.prerequisites_dependencies.append(
+            quest_schema.QuestDependencies(prerequisite_quest_id=prereq_id)
         )
-        new_quest.prerequisites_dependencies.append(quest_dependency)
 
     db.add(new_quest)
-    db.commit()
+    _commit(db)
     db.refresh(new_quest)
     return new_quest
+
+def _build_quest(data) -> quest_schema.Quest:
+    # id is assigned here (not only by the column default) because dependency
+    # rows reference it before the first flush.
+    return quest_schema.Quest(
+        id=uuid.uuid4(),
+        quest_name=data.quest_name,
+        quest_type=data.quest_type,
+        completed=False,
+        completion_primogems=data.completion_primogems,
+        remaining_days=data.remaining_days,
+    )
+
+def _commit(db: Session):
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise HTTPException(status_code=409, detail="Quest could not be saved: conflicting data.")
 
 def _extract_navigations(navigations_data: List[NavigationCreate], new_quest: quest_schema.Quest):
     """Get the navigations in a quest
@@ -134,45 +135,39 @@ def _sync_prerequisites(locked_quest_id: uuid.UUID, prerequisite_quest_ids: List
         db.add(new_dependency)
 
 
-def add_chain_quest(id: uuid.UUID, quest_data: QuestCreate, db: Session):
+def add_chain_quest(id: uuid.UUID, quest_data: ChainQuestCreate, db: Session):
     """Add new chain quest
-    
+
     Params:
-    - id: ID of chain quest created with UUID
+    - id: ID of the grand quest the chain is added to
     - quest_data: chain quest data from request
     - db: Database session
     """
-    # Get grand quest from id
     grand_quest = db.query(quest_schema.Quest).filter(quest_schema.Quest.id == id).first()
 
     if not grand_quest:
         raise HTTPException(status_code=404, detail=f"Grand quest with {id} not found.")
-    
-    new_chain_quest = quest_schema.Quest(
-        id=uuid.uuid4(),
-        quest_name=quest_data.quest_name,
-        quest_type=quest_data.quest_type,
-        completed=False,
-        completion_primogems=quest_data.completion_primogems,
-        remaining_days=quest_data.remaining_days
-    )
+    if grand_quest.grand_quest_id is not None:
+        raise HTTPException(status_code=400, detail="Chain quests cannot be nested under another chain quest.")
+    if grand_quest.navigations:
+        raise HTTPException(status_code=400, detail="This quest has its own navigations and cannot also have chain quests.")
 
-    if quest_data.navigations:
-        _extract_navigations(quest_data.navigations, new_chain_quest)
+    new_chain_quest = _build_quest(quest_data)
+    _extract_navigations(quest_data.navigations, new_chain_quest)
 
-    # Auto locking for chain quests mechanic
-    if grand_quest.chain_quests:
-        previous_chain = grand_quest.chain_quests[-1]
-        chain_dependency = quest_schema.QuestDependencies(
-            prerequisite_quest_id=previous_chain.id,
-            locked_quest_id=new_chain_quest.id
+    # Auto locking: the new chain requires the last chain in play order
+    existing = quest_schema.order_chain_quests(grand_quest.chain_quests)
+    if existing:
+        new_chain_quest.prerequisites_dependencies.append(
+            quest_schema.QuestDependencies(prerequisite_quest_id=existing[-1].id)
         )
-        new_chain_quest.prerequisites_dependencies.append(chain_dependency)
 
     grand_quest.chain_quests.append(new_chain_quest)
+    # A grand quest with a new unfinished chain is no longer complete
+    grand_quest.completed = False
 
     db.add(new_chain_quest)
-    db.commit()
+    _commit(db)
 
     db.refresh(new_chain_quest)
     return new_chain_quest
@@ -269,9 +264,10 @@ def toggle_navigation_completed(navigation_id: uuid.UUID, db: Session):
             if current_quest.grand_quest_id:
                 grand_quest = current_quest.grand_quest
 
-                current_index = grand_quest.chain_quests.index(current_quest)
-                if current_index + 1 < len(grand_quest.chain_quests):
-                    response_data["next_chain_quest"] = grand_quest.chain_quests[current_index + 1]
+                chains = quest_schema.order_chain_quests(grand_quest.chain_quests)
+                current_index = chains.index(current_quest)
+                if current_index + 1 < len(chains):
+                    response_data["next_chain_quest"] = chains[current_index + 1]
 
                 if all(quest.completed == True for quest in grand_quest.chain_quests):
                     grand_quest.completed = True 

@@ -11,7 +11,7 @@ QUEST_CREATE_EXAMPLE = {
     "quest_type": "Archon",
     "completion_primogems": 60,
     "remaining_days": "2026-06-19T00:00:00",
-    "navigations": [{"description": "Talk to the NPC"}],
+    "navigations": [],
     "chain_quests": [
         {
             "quest_name": "Part 1",

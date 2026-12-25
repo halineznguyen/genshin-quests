@@ -246,3 +246,94 @@ def test_chain_progression_returns_next_chain_and_grand_reward(client):
     r = client.put(f"/quest/navigation/{n2}/completed").json()
     assert r["rewards"] == 7 + 10  # chain + grand quest reward
     assert client.get(f"/quest/{grand['id']}").json()["completed"] is True
+
+
+# ---------- Create-quest validation and ordering ----------
+
+def _body(**over):
+    return {"quest_name": "Q", "quest_type": "Archon", "completion_primogems": 10, **over}
+
+
+@pytest.mark.parametrize("over", [
+    {"quest_name": ""},
+    {"quest_name": "   "},
+    {"quest_name": "x" * 201},
+    {"completion_primogems": -1},
+    {"completion_primogems": 10**7},
+    {"navigations": [{"description": ""}]},
+    {"navigations": [{"description": "n"}] * 51},
+    {"quest_type": "Nope"},
+])
+def test_create_rejects_invalid_input(client, over):
+    assert client.post("/quest/", json=_body(**over)).status_code == 422
+
+
+def test_create_rejects_duplicate_prerequisites(client):
+    a = _create(client, "A")
+    r = client.post("/quest/", json=_body(prerequisite_ids=[a["id"], a["id"]]))
+    assert r.status_code == 422
+
+
+def test_create_rejects_silently_dropped_fields(client):
+    chain = {"quest_name": "c", "quest_type": "Archon", "completion_primogems": 1}
+    # top-level navigations alongside chains
+    assert client.post("/quest/", json=_body(
+        navigations=[{"description": "x"}], chain_quests=[chain])).status_code == 422
+    # nested chains
+    assert client.post("/quest/", json=_body(
+        chain_quests=[{**chain, "chain_quests": [chain]}])).status_code == 422
+    # chain-level prerequisites
+    assert client.post("/quest/", json=_body(
+        chain_quests=[{**chain, "prerequisite_ids": [MISSING_ID]}])).status_code == 422
+
+
+def test_create_reports_all_missing_prerequisites(client):
+    r = client.post("/quest/", json=_body(prerequisite_ids=[MISSING_ID]))
+    assert r.status_code == 404
+    assert MISSING_ID in r.json()["detail"]
+
+
+def test_create_normalises_name_and_timezone(client):
+    q = _create(client, "  Padded  ", remaining_days="2026-06-19T08:00:00+02:00")
+    assert q["quest_name"] == "Padded"
+    assert q["remaining_days"].startswith("2026-06-19T06:00:00")
+
+
+def test_chains_keep_creation_order_and_new_chain_appends(client):
+    names = [f"c{i}" for i in range(6)]
+    chains = [{"quest_name": n, "quest_type": "Archon", "completion_primogems": 1,
+               "navigations": [{"description": "n"}]} for n in names]
+    grand = _create(client, "G", chain_quests=chains)
+    assert [c["quest_name"] for c in grand["chain_quests"]] == names
+
+    r = client.post(f"/quest/{grand['id']}/chains", json={
+        "quest_name": "c6", "quest_type": "Archon", "completion_primogems": 1})
+    assert r.status_code == 200
+    got = client.get(f"/quest/{grand['id']}").json()["chain_quests"]
+    assert [c["quest_name"] for c in got] == names + ["c6"]
+    assert got[-1]["is_locked"] is True
+
+
+def test_add_chain_rules(client):
+    chain = {"quest_name": "c", "quest_type": "Archon", "completion_primogems": 1}
+    grand = _create(client, "G", chain_quests=[chain])
+    child_id = grand["chain_quests"][0]["id"]
+    # cannot nest under a chain
+    assert client.post(f"/quest/{child_id}/chains", json=chain).status_code == 400
+    # chain-level extras rejected
+    assert client.post(f"/quest/{grand['id']}/chains",
+                       json={**chain, "chain_quests": [chain]}).status_code == 422
+    # standalone quest with navigations can't gain chains
+    solo = _create(client, "S", navigations=["x"])
+    assert client.post(f"/quest/{solo['id']}/chains", json=chain).status_code == 400
+
+
+def test_adding_chain_reopens_completed_grand_quest(client):
+    chain = {"quest_name": "c", "quest_type": "Archon", "completion_primogems": 1,
+             "navigations": [{"description": "n"}]}
+    grand = _create(client, "G", chain_quests=[chain])
+    nav = grand["chain_quests"][0]["navigations"][0]["id"]
+    client.put(f"/quest/navigation/{nav}/completed")
+    assert client.get(f"/quest/{grand['id']}").json()["completed"] is True
+    client.post(f"/quest/{grand['id']}/chains", json={**chain, "quest_name": "c2"})
+    assert client.get(f"/quest/{grand['id']}").json()["completed"] is False
