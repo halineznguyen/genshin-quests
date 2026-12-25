@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Path, Query
 from sqlalchemy.orm import Session
 from sqlalchemy import Integer
 from app.utils import mock
-from app.model.quest_model import QuestCreate, QuestEdit, QuestResponse, QuestListResponse, QuestBase, NavigationCreate, NavigationResponse, DoneNavigationResponse
+from app.model.quest_model import ChainQuestCreate, QuestCreate, QuestEdit, QuestResponse, QuestListResponse, QuestBase, NavigationCreate, NavigationResponse, DoneNavigationResponse
 from app.enums import QuestTypesEnum
 from app.database import session 
 from app.service import quest
@@ -53,7 +53,7 @@ async def edit_quest(id: uuid.UUID, quest_data: QuestEdit, db: Session = Depends
 # Add new chain quest
 # POST /{id}/chains
 @router.post('/{grand_quest_id}/chains', response_model=QuestResponse)
-async def add_chain_quest(grand_quest_id: uuid.UUID, quest_data: QuestCreate, db: Session = Depends(get_db)):
+async def add_chain_quest(grand_quest_id: uuid.UUID, quest_data: ChainQuestCreate, db: Session = Depends(get_db)):
     new_chain_quest = quest.add_chain_quest(id=grand_quest_id, quest_data=quest_data, db=db)
     return QuestResponse.model_validate(new_chain_quest)
 

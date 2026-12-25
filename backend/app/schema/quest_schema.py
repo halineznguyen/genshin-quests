@@ -132,3 +132,30 @@ class Navigation(Base):
     status: Mapped[bool] = mapped_column(default=False)
     quest_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("quest.id"))
     quest: Mapped["Quest"] = relationship(back_populates="navigations")
+
+
+def order_chain_quests(chains) -> list:
+    """Return chain quests in play order.
+
+    Order isn't stored in a column; it is encoded by the automatic dependency
+    between consecutive chains (chain N is locked by chain N-1), so walk that
+    linked list from the head. Unlinked leftovers keep their given order.
+    """
+    chains = list(chains)
+    by_id = {c.id: c for c in chains}
+    next_of = {}
+    has_prev = set()
+    for c in chains:
+        for dep in c.prerequisites_dependencies:
+            if dep.prerequisite_quest_id in by_id:
+                next_of.setdefault(dep.prerequisite_quest_id, c)
+                has_prev.add(c.id)
+    ordered, seen = [], set()
+    for head in (c for c in chains if c.id not in has_prev):
+        node = head
+        while node is not None and node.id not in seen:
+            ordered.append(node)
+            seen.add(node.id)
+            node = next_of.get(node.id)
+    ordered.extend(c for c in chains if c.id not in seen)
+    return ordered
